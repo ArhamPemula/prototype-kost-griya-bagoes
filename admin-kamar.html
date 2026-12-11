@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelola Kamar — Kost Griya Bagoes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="admin-sidebar-mount"></div>
+
+    <div class="admin-main">
+      <div id="admin-topbar-mount"></div>
+
+      <main class="admin-content" id="main-content">
+        <div class="admin-page-head">
+          <div>
+            <h1 class="t-h2">Kelola Kamar</h1>
+            <p class="admin-page-head__sub" id="manage-subtitle">
+              Kelola 71 kamar sewa di 4 lantai (ditambah 1 ruang operasional hanya-baca).
+            </p>
+          </div>
+          <a href="./admin-form.html" class="btn btn--primary" id="manage-add-btn"></a>
+        </div>
+
+        <section class="panel" aria-label="Daftar Pengelolaan Kamar">
+          <!-- Toolbar: Search + 4 Tabs + Floor Select + Count -->
+          <div class="table-panel__toolbar">
+            <div class="table-panel__filters">
+              <div class="table-panel__search">
+                <span class="input-icon" aria-hidden="true" id="search-icon-mount"></span>
+                <input
+                  type="search"
+                  class="input input--with-icon"
+                  id="search-input"
+                  placeholder="Cari nomor kamar…"
+                  aria-label="Cari nomor kamar"
+                  style="min-height: 40px;"
+                />
+              </div>
+
+              <div class="segmented" role="group" aria-label="Filter Ruang" id="admin-status-filter">
+                <button type="button" class="segmented__btn" data-filter="Semua" aria-pressed="true">
+                  <span>Semua</span>
+                  <span class="segmented__count" id="adm-cnt-all">72</span>
+                </button>
+                <button type="button" class="segmented__btn" data-filter="Tersedia" aria-pressed="false">
+                  <span>Tersedia</span>
+                  <span class="segmented__count" id="adm-cnt-avail">70</span>
+                </button>
+                <button type="button" class="segmented__btn" data-filter="Terisi" aria-pressed="false">
+                  <span>Terisi</span>
+                  <span class="segmented__count" id="adm-cnt-occ">1</span>
+                </button>
+                <button type="button" class="segmented__btn" data-filter="Operasional" aria-pressed="false">
+                  <span>Operasional</span>
+                  <span class="segmented__count" id="adm-cnt-op">1</span>
+                </button>
+              </div>
+
+              <select class="select table-panel__floor" id="admin-floor-filter" aria-label="Filter Lantai">
+                <option value="Semua">Semua Lantai (1–4)</option>
+                <option value="1">Lantai 1</option>
+                <option value="2">Lantai 2</option>
+                <option value="3">Lantai 3</option>
+                <option value="4">Lantai 4</option>
+              </select>
+            </div>
+
+            <div class="table-panel__count" id="result-count-label">72 ruang</div>
+          </div>
+
+          <!-- Desktop / Tablet Table -->
+          <div class="table-wrap table-wrap--responsive" id="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">No. Ruang</th>
+                  <th scope="col">Lantai</th>
+                  <th scope="col">Balkon</th>
+                  <th scope="col">Harga / bulan</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Terakhir Diperbarui</th>
+                  <th scope="col" class="col-actions">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Responsive Cards -->
+          <div class="admin-room-cards" id="mobile-cards-mount"></div>
+
+          <!-- Empty State -->
+          <div id="empty-state-mount" hidden style="padding: var(--space-8);"></div>
+
+          <!-- Footer & Pagination -->
+          <div class="table-panel__foot" id="table-footer">
+            <div id="pagination-info">Menampilkan 1–10 dari 72 ruang</div>
+            <nav class="pagination" aria-label="Halaman Tabel" id="pagination-mount"></nav>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="./scripts/store.js"></script>
+  <script src="./scripts/ui.js"></script>
+  <script>
+    (function () {
+      const ok = KostUI.renderAdminShell(
+        'kamar',
+        `<a href="./admin-dashboard.html">Admin</a>${KostUI.icon('chevron-right')}<span aria-current="page">Kelola Kamar</span>`
+      );
+      if (!ok) return;
+
+      KostUI.renderProtoNavigator('admin-kamar');
+
+      document.getElementById('manage-add-btn').innerHTML =
+        `${KostUI.icon('plus', 'icon--sm')}<span>Tambah Kamar</span>`;
+      document.getElementById('search-icon-mount').innerHTML = KostUI.icon('search', 'icon--sm');
+
+      const PAGE_SIZE = 10;
+      let activeTab = 'Semua';
+      let floorFilter = 'Semua';
+      let searchQuery = '';
+      let currentPage = 1;
+      let flashedRoomNo = null;
+
+      const searchInput = document.getElementById('search-input');
+      const floorSelect = document.getElementById('admin-floor-filter');
+      const filterBtns = document.querySelectorAll('#admin-status-filter [data-filter]');
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value.trim();
+        currentPage = 1;
+        renderTable();
+      });
+
+      floorSelect.addEventListener('change', () => {
+        floorFilter = floorSelect.value === 'Semua' ? 'Semua' : Number(floorSelect.value);
+        currentPage = 1;
+        renderTable();
+      });
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.getAttribute('data-filter');
+          currentPage = 1;
+          renderTable();
+        });
+      });
+
+      function renderStatusControl(room) {
+        if (!room.isRentable) {
+          return KostUI.statusBadge(null, 'sm', room.operationalLabel || 'Ruang Server');
+        }
+        const isAvail = room.status === 'Tersedia';
+        const cls = isAvail ? 'status-btn--available' : 'status-btn--occupied';
+        return `
+          <button type="button" class="status-btn ${cls}" data-action-status="${KostUI.esc(room.no)}" title="Klik untuk mengubah status Kamar ${KostUI.esc(room.no)}">
+            <span class="status-btn__dot" aria-hidden="true"></span>
+            <span>${KostUI.esc(room.status)}</span>
+            <span class="status-btn__swap" aria-hidden="true">${KostUI.icon('swap')}</span>
+          </button>
+        `;
+      }
+
+      function renderReadOnlyPill() {
+        return `<span class="readonly-pill">${KostUI.icon('lock', 'icon--sm')}<span>Hanya-Baca</span></span>`;
+      }
+
+      function renderTable() {
+        const summary = KostStore.getSummary();
+        document.getElementById('manage-subtitle').textContent =
+          `Kelola ${summary.total} kamar sewa di ${summary.floorsCount} lantai${summary.operationalCount > 0 ? ` (ditambah ${summary.operationalCount} ruang operasional hanya-baca)` : ''}.`;
+
+        document.getElementById('adm-cnt-all').textContent = summary.totalPhysicalSpaces;
+        document.getElementById('adm-cnt-avail').textContent = summary.tersedia;
+        document.getElementById('adm-cnt-occ').textContent = summary.terisi;
+        document.getElementById('adm-cnt-op').textContent = summary.operationalCount;
+
+        filterBtns.forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === activeTab));
+        });
+        floorSelect.value = floorFilter === 'Semua' ? 'Semua' : String(floorFilter);
+
+        const scope = activeTab === 'Operasional' ? 'operational' : (activeTab === 'Semua' ? 'all' : 'rentable');
+        const statusParam = (activeTab === 'Tersedia' || activeTab === 'Terisi') ? activeTab : undefined;
+
+        const list = KostStore.getAdminRooms({
+          scope,
+          status: statusParam,
+          lantai: floorFilter,
+          q: searchQuery
+        });
+
+        document.getElementById('result-count-label').textContent = `${list.length} ruang`;
+
+        const tbody = document.getElementById('table-body');
+        const mobileMount = document.getElementById('mobile-cards-mount');
+        const emptyMount = document.getElementById('empty-state-mount');
+        const tableContainer = document.getElementById('table-container');
+        const tableFooter = document.getElementById('table-footer');
+
+        if (list.length === 0) {
+          tbody.innerHTML = '';
+          mobileMount.innerHTML = '';
+          tableContainer.hidden = true;
+          tableFooter.hidden = true;
+          emptyMount.hidden = false;
+          emptyMount.innerHTML = `
+            <div class="empty">
+              <div class="empty__icon">${KostUI.icon('search', 'icon--lg')}</div>
+              <div class="empty__title">Ruang Tidak Ditemukan</div>
+              <p class="empty__text">Tidak ada data ruang yang cocok dengan pencarian atau kombinasi filter saat ini.</p>
+              <button type="button" class="btn btn--secondary" id="clear-search-btn">Reset Pencarian &amp; Filter</button>
+            </div>
+          `;
+          document.getElementById('clear-search-btn').addEventListener('click', () => {
+            searchInput.value = '';
+            searchQuery = '';
+            activeTab = 'Semua';
+            floorFilter = 'Semua';
+            currentPage = 1;
+            renderTable();
+          });
+          return;
+        }
+
+        tableContainer.hidden = false;
+        tableFooter.hidden = false;
+        emptyMount.hidden = true;
+
+        const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const startIdx = (currentPage - 1) * PAGE_SIZE;
+        const pageItems = list.slice(startIdx, startIdx + PAGE_SIZE);
+
+        tbody.innerHTML = pageItems.map((r) => {
+          const isOp = !r.isRentable;
+          const price = isOp ? '—' : (KostStore.formatRupiah(r.harga) || 'Hubungi Pengelola');
+          const balkon = isOp ? '—' : KostStore.formatBalconyLabel(r.hasBalcony);
+          const updated = KostStore.formatShortDateTime(r.updatedAt);
+          const rowCls = [
+            isOp ? 'is-operational' : '',
+            flashedRoomNo === r.no ? 'is-flash' : ''
+          ].filter(Boolean).join(' ');
+
+          return `
+            <tr class="${rowCls}">
+              <td class="col-num tabular">
+                ${KostUI.esc(r.no)}
+                ${isOp ? `<div class="t-caption t-muted">${KostUI.esc(r.operationalLabel || 'Ruang Server')}</div>` : ''}
+              </td>
+              <td>Lantai ${KostUI.esc(r.lantai)}</td>
+              <td>${KostUI.esc(balkon)}</td>
+              <td class="tabular">${KostUI.esc(price)}</td>
+              <td>${renderStatusControl(r)}</td>
+              <td class="t-muted tabular">${KostUI.esc(updated)}</td>
+              <td class="col-actions">
+                ${isOp ? renderReadOnlyPill() : `
+                  <div class="cluster" style="justify-content: flex-end; --cluster: 8px;">
+                    <a href="./admin-form.html?no=${encodeURIComponent(r.no)}" class="btn btn--secondary btn--sm">Edit</a>
+                    <button type="button" class="btn btn--danger-ghost btn--sm" data-action-delete="${KostUI.esc(r.no)}">Hapus</button>
+                  </div>
+                `}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        mobileMount.innerHTML = pageItems.map((r) => {
+          const isOp = !r.isRentable;
+          const price = isOp ? 'Tidak disewakan' : (KostStore.formatRupiah(r.harga) || 'Hubungi Pengelola');
+          const balkon = isOp ? (r.operationalLabel || 'Ruang Server') : KostStore.formatBalconyShort(r.hasBalcony);
+          const updated = KostStore.formatShortDateTime(r.updatedAt);
+
+          return `
+            <div class="admin-room-card ${isOp ? 'admin-room-card--operational' : ''}">
+              <div class="admin-room-card__top">
+                <div>
+                  <div class="admin-room-card__title">${isOp ? `No. ${KostUI.esc(r.no)} — ${KostUI.esc(r.operationalLabel || 'Ruang Server')}` : `Kamar ${KostUI.esc(r.no)}`}</div>
+                  <div class="admin-room-card__meta">Lantai ${KostUI.esc(r.lantai)} &middot; ${KostUI.esc(balkon)} &middot; ${KostUI.esc(price)}</div>
+                </div>
+                <span class="t-caption t-muted">${KostUI.esc(updated)}</span>
+              </div>
+              <div class="admin-room-card__actions">
+                ${renderStatusControl(r)}
+                ${isOp ? renderReadOnlyPill() : `
+                  <div class="cluster" style="--cluster: 6px;">
+                    <a href="./admin-form.html?no=${encodeURIComponent(r.no)}" class="btn btn--secondary btn--sm">Edit</a>
+                    <button type="button" class="btn btn--danger-ghost btn--sm" data-action-delete="${KostUI.esc(r.no)}">Hapus</button>
+                  </div>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Bind Status & Delete triggers
+        document.querySelectorAll('[data-action-status]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const no = btn.getAttribute('data-action-status');
+            KostUI.openStatusModal(no, (updatedRoom) => {
+              flashedRoomNo = updatedRoom.no;
+              renderTable();
+              setTimeout(() => {
+                if (flashedRoomNo === updatedRoom.no) flashedRoomNo = null;
+              }, 1600);
+            });
+          });
+        });
+
+        document.querySelectorAll('[data-action-delete]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const no = btn.getAttribute('data-action-delete');
+            KostUI.openDeleteModal(no, () => renderTable());
+          });
+        });
+
+        // Pagination
+        const endIdx = Math.min(startIdx + PAGE_SIZE, list.length);
+        document.getElementById('pagination-info').textContent =
+          `Menampilkan ${startIdx + 1}–${endIdx} dari ${list.length} ruang`;
+
+        const pagMount = document.getElementById('pagination-mount');
+        let pagHtml = `<button type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">&lsaquo;</button>`;
+        for (let p = 1; p <= totalPages; p++) {
+          pagHtml += `<button type="button" data-page="${p}" ${p === currentPage ? 'aria-current="page"' : ''}>${p}</button>`;
+        }
+        pagHtml += `<button type="button" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} aria-label="Halaman berikutnya">&rsaquo;</button>`;
+        pagMount.innerHTML = pagHtml;
+
+        pagMount.querySelectorAll('button[data-page]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (btn.disabled) return;
+            currentPage = Number(btn.getAttribute('data-page')) || 1;
+            renderTable();
+          });
+        });
+      }
+
+      renderTable();
+      window.addEventListener('kost:data-changed', renderTable);
+
+      // Deep-link modal support (?modal=status&no=13 or ?modal=delete&no=13)
+      const params = new URLSearchParams(window.location.search);
+      const modalType = params.get('modal');
+      const modalNo = params.get('no');
+      if (modalType === 'status' && modalNo) {
+        KostUI.openStatusModal(modalNo, () => renderTable());
+      } else if (modalType === 'delete' && modalNo) {
+        KostUI.openDeleteModal(modalNo, () => renderTable());
+      }
+    })();
+  </script>
+</body>
+</html>

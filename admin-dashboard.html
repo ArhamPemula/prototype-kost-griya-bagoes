@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Admin — Kost Griya Bagoes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="admin-sidebar-mount"></div>
+
+    <div class="admin-main">
+      <div id="admin-topbar-mount"></div>
+
+      <main class="admin-content" id="main-content">
+        <div class="admin-page-head">
+          <div>
+            <h1 class="t-h2">Dashboard</h1>
+            <p class="admin-page-head__sub" id="dash-subtitle">
+              Ringkasan ketersediaan kamar sewa &middot; Terakhir disimpan 25 Nov 2026, 08.30
+            </p>
+          </div>
+          <a href="./admin-form.html" class="btn btn--primary" id="dash-add-btn"></a>
+        </div>
+
+        <!-- 3-Stat Summary Strip (Rentable Rooms Only: 71 Total / Tersedia / Terisi) -->
+        <section class="summary-strip" aria-label="Ringkasan Jumlah Kamar Sewa">
+          <div class="summary-stat">
+            <div class="summary-stat__label">Total Kamar Sewa</div>
+            <div class="summary-stat__row">
+              <div class="summary-stat__value" id="stat-total">71</div>
+              <div class="summary-stat__helper" id="stat-floors">4 lantai &middot; 72 ruang fisik</div>
+            </div>
+          </div>
+
+          <div class="summary-stat">
+            <div class="summary-stat__label">
+              <span class="summary-stat__dot summary-stat__dot--available" aria-hidden="true"></span>
+              <span>Tersedia</span>
+            </div>
+            <div class="summary-stat__row">
+              <div class="summary-stat__value" id="stat-avail" style="color: var(--status-available-text);">70</div>
+              <div class="summary-stat__helper" id="stat-avail-pct">99% dari 71 kamar sewa</div>
+            </div>
+          </div>
+
+          <div class="summary-stat">
+            <div class="summary-stat__label">
+              <span class="summary-stat__dot summary-stat__dot--occupied" aria-hidden="true"></span>
+              <span>Terisi</span>
+            </div>
+            <div class="summary-stat__row">
+              <div class="summary-stat__value" id="stat-occ" style="color: var(--status-occupied-text);">1</div>
+              <div class="summary-stat__helper" id="stat-occ-pct">1% dari 71 kamar sewa</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Operational Space Info Banner (Read-Only Ruang Server #21) -->
+        <div id="operational-banner-mount"></div>
+
+        <!-- Interactive 4-Floor Room Status Board -->
+        <section class="panel status-board" aria-label="Papan Status Kamar">
+          <div class="status-board__head">
+            <div>
+              <h2 class="t-h3">Papan Status Kamar</h2>
+              <p class="t-body-sm t-muted" style="margin-top: 2px;">
+                Klik petak kamar sewa untuk mengubah status Tersedia / Terisi secara cepat (2 klik). Ruang Server bersifat hanya-baca.
+              </p>
+            </div>
+            <div class="status-board__head-right">
+              <div class="cluster" style="--cluster: 8px;" id="board-legend"></div>
+              <a href="./admin-kamar.html" class="link-arrow" id="board-manage-link"></a>
+            </div>
+          </div>
+
+          <div id="status-board-mount"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="./scripts/store.js"></script>
+  <script src="./scripts/ui.js"></script>
+  <script>
+    (function () {
+      const ok = KostUI.renderAdminShell(
+        'dashboard',
+        `<span>Admin</span>${KostUI.icon('chevron-right')}<span aria-current="page">Dashboard</span>`
+      );
+      if (!ok) return;
+
+      KostUI.renderProtoNavigator('dashboard');
+
+      document.getElementById('dash-add-btn').innerHTML =
+        `${KostUI.icon('plus', 'icon--sm')}<span>Tambah Kamar</span>`;
+      document.getElementById('board-legend').innerHTML =
+        `${KostUI.statusBadge('Tersedia', 'sm')}${KostUI.statusBadge('Terisi', 'sm')}${KostUI.statusBadge(null, 'sm', 'Ruang Server')}`;
+      document.getElementById('board-manage-link').innerHTML =
+        `<span>Kelola Kamar</span>${KostUI.icon('arrow-right', 'icon--sm')}`;
+
+      function renderDashboard() {
+        const summary = KostStore.getSummary();
+        const allSpaces = KostStore.getAdminRooms({ scope: 'all' });
+        const updatedLabel = KostStore.formatShortDateTime(summary.lastUpdated);
+
+        document.getElementById('dash-subtitle').innerHTML =
+          `Ringkasan ketersediaan kamar sewa &middot; Terakhir disimpan ${KostUI.esc(updatedLabel)}`;
+        document.getElementById('stat-total').textContent = summary.total;
+        document.getElementById('stat-floors').innerHTML =
+          `${summary.floorsCount} lantai &middot; ${summary.totalPhysicalSpaces} ruang fisik`;
+        document.getElementById('stat-avail').textContent = summary.tersedia;
+        document.getElementById('stat-avail-pct').textContent =
+          `${summary.pctTersedia}% dari ${summary.total} kamar sewa`;
+        document.getElementById('stat-occ').textContent = summary.terisi;
+        document.getElementById('stat-occ-pct').textContent =
+          `${summary.pctTerisi}% dari ${summary.total} kamar sewa`;
+
+        const opMount = document.getElementById('operational-banner-mount');
+        if (summary.operationalCount > 0) {
+          const opListText = summary.operationalRooms
+            .map((op) => `No. ${op.no} — ${op.operationalLabel} (Lantai ${op.lantai})`)
+            .join(' · ');
+          opMount.innerHTML = `
+            <section class="operational-banner" id="operational-rooms-info" aria-label="Informasi Ruang Operasional">
+              <div class="operational-banner__left">
+                <span class="operational-banner__icon" aria-hidden="true">${KostUI.icon('lock', 'icon--sm')}</span>
+                <div>
+                  <div class="operational-banner__title">
+                    Ruang Operasional (${summary.operationalCount} ruang &middot; Tidak dihitung sebagai kamar sewa)
+                  </div>
+                  <div class="operational-banner__sub">
+                    ${KostUI.esc(opListText)} &middot; Tersembunyi dari katalog publik &amp; bersifat hanya-baca.
+                  </div>
+                </div>
+              </div>
+              ${KostUI.statusBadge(null, 'sm', 'Hanya-Baca')}
+            </section>
+          `;
+        } else {
+          opMount.innerHTML = '';
+        }
+
+        const boardMount = document.getElementById('status-board-mount');
+        const distinctFloors = [...new Set(allSpaces.map((r) => r.lantai))].sort((a, b) => a - b);
+
+        boardMount.innerHTML = distinctFloors.map((fl) => {
+          const list = allSpaces.filter((r) => r.lantai === fl);
+          const rentableList = list.filter((r) => r.isRentable);
+          const opList = list.filter((r) => !r.isRentable);
+          const avail = rentableList.filter((r) => r.status === 'Tersedia').length;
+          const floorMetaNote = fl === 1 ? 'Tanpa balkon' : 'Balkon per kamar';
+
+          return `
+            <div class="status-board__floor" data-board-floor="${fl}">
+              <div class="status-board__floor-info">
+                <div>
+                  <div class="status-board__floor-title">Lantai ${fl}</div>
+                  <div class="status-board__floor-meta">${floorMetaNote}</div>
+                </div>
+                <div class="status-board__floor-meta tabular" style="margin-top: 4px;">
+                  ${avail}/${rentableList.length} tersedia${opList.length > 0 ? ` · +${opList.length} operasional` : ''}
+                </div>
+              </div>
+              <div class="status-board__tiles">
+                ${list.map((r) => {
+                  if (!r.isRentable) {
+                    const opLabel = r.operationalLabel || 'Operasional';
+                    return `
+                      <div
+                        class="room-tile room-tile--operational"
+                        data-room-tile="${KostUI.esc(r.no)}"
+                        data-operational="true"
+                        title="No. ${KostUI.esc(r.no)} — ${KostUI.esc(opLabel)} (Hanya-baca, tidak disewakan)"
+                        aria-label="Ruang ${KostUI.esc(r.no)} (${KostUI.esc(opLabel)}), hanya-baca"
+                      >
+                        <span class="room-tile__num">${KostUI.esc(r.no)}</span>
+                        <span class="room-tile__status">${KostUI.esc(opLabel)}</span>
+                      </div>
+                    `;
+                  }
+                  const isAvail = r.status === 'Tersedia';
+                  const tileCls = isAvail ? 'room-tile--available' : 'room-tile--occupied';
+                  return `
+                    <button
+                      type="button"
+                      class="room-tile ${tileCls}"
+                      data-room-tile="${KostUI.esc(r.no)}"
+                      title="Klik untuk mengubah status Kamar ${KostUI.esc(r.no)} (${KostUI.esc(r.status)})"
+                      aria-label="Kamar ${KostUI.esc(r.no)}, status ${KostUI.esc(r.status)}. Klik untuk ubah status."
+                    >
+                      <span class="room-tile__num">${KostUI.esc(r.no)}</span>
+                      <span class="room-tile__status">${KostUI.esc(r.status)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        boardMount.querySelectorAll('button[data-room-tile]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const no = btn.getAttribute('data-room-tile');
+            KostUI.openStatusModal(no, () => renderDashboard());
+          });
+        });
+      }
+
+      renderDashboard();
+      window.addEventListener('kost:data-changed', renderDashboard);
+    })();
+  </script>
+</body>
+</html>

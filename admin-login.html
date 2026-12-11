@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login Admin — Kost Griya Bagoes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/admin.css" />
+</head>
+<body>
+  <main class="login-page" id="main-content">
+    <div class="login-card">
+      <div class="login-card__head">
+        <div class="login-card__brand" id="login-brand"></div>
+        <h1 class="t-h2">Masuk ke Panel Admin</h1>
+        <p class="login-card__sub">
+          Kelola data 71 kamar sewa dan perbarui status ketersediaan Kost Griya Bagoes.
+        </p>
+      </div>
+
+      <div class="alert alert--danger" id="login-error" role="alert" hidden style="margin-bottom: 16px;">
+        <span id="login-error-icon"></span>
+        <span id="login-error-text"></span>
+      </div>
+
+      <form id="login-form" novalidate class="stack" style="--stack: 16px;">
+        <div class="field" id="field-username">
+          <label class="field__label" for="username">Username</label>
+          <input
+            class="input"
+            type="text"
+            id="username"
+            name="username"
+            placeholder="Masukkan username"
+            autocomplete="username"
+            value="admin"
+            required
+          />
+          <div class="field__error">
+            <span class="err-icon"></span>
+            <span id="err-username-text">Username wajib diisi.</span>
+          </div>
+        </div>
+
+        <div class="field" id="field-password">
+          <label class="field__label" for="password">Kata sandi</label>
+          <div class="input-group">
+            <input
+              class="input"
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Masukkan kata sandi"
+              autocomplete="current-password"
+              value="admin123"
+              required
+              style="padding-right: 92px;"
+            />
+            <button type="button" class="input-group__toggle" id="toggle-pwd-btn">Tampilkan</button>
+          </div>
+          <div class="field__error">
+            <span class="err-icon"></span>
+            <span id="err-password-text">Kata sandi wajib diisi.</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--lg btn--block" id="login-submit-btn" style="margin-top: 4px;">
+          <span>Masuk ke Panel Admin</span>
+        </button>
+      </form>
+
+      <div class="login-demo-box">
+        <div style="font-weight: var(--fw-semibold); color: var(--color-text); margin-bottom: 4px;">
+          Akses Cepat Prototipe (Simulasi Client-Side)
+        </div>
+        <p style="line-height: 1.5;">
+          Kredensial demo telah terisi otomatis: username <code>admin</code> &amp; kata sandi <code>admin123</code>. Atau klik tombol di bawah untuk langsung masuk:
+        </p>
+        <button type="button" class="btn btn--secondary btn--sm btn--block" id="one-click-demo-btn" style="margin-top: 10px;">
+          <span>Masuk Mode Demo Sekali Klik &rarr;</span>
+        </button>
+      </div>
+    </div>
+
+    <a href="./index.html" class="login-back" id="back-public-link"></a>
+  </main>
+
+  <script src="./scripts/store.js"></script>
+  <script src="./scripts/ui.js"></script>
+  <script>
+    (function () {
+      KostUI.renderProtoNavigator('login');
+
+      const info = KostStore.KOST_INFO;
+      document.getElementById('login-brand').innerHTML =
+        `${KostUI.logoMark()}<span class="t-body-sm t-strong t-muted">${KostUI.esc(info.nama)}</span>`;
+      document.getElementById('back-public-link').innerHTML =
+        `${KostUI.icon('arrow-left', 'icon--sm')}<span>Kembali ke Beranda Publik</span>`;
+      document.getElementById('login-error-icon').innerHTML = KostUI.icon('alert');
+      document.querySelectorAll('.err-icon').forEach((el) => {
+        el.innerHTML = KostUI.icon('alert');
+      });
+
+      const flash = KostStore.popFlash();
+      if (flash) {
+        setTimeout(() => KostUI.showToast(flash.message, flash.type), 80);
+      }
+
+      const usernameEl = document.getElementById('username');
+      const passwordEl = document.getElementById('password');
+      const fieldUser = document.getElementById('field-username');
+      const fieldPass = document.getElementById('field-password');
+      const errBox = document.getElementById('login-error');
+      const errText = document.getElementById('login-error-text');
+      const toggleBtn = document.getElementById('toggle-pwd-btn');
+
+      toggleBtn.addEventListener('click', () => {
+        const isPwd = passwordEl.type === 'password';
+        passwordEl.type = isPwd ? 'text' : 'password';
+        toggleBtn.textContent = isPwd ? 'Sembunyikan' : 'Tampilkan';
+      });
+
+      usernameEl.addEventListener('input', () => fieldUser.classList.remove('is-invalid'));
+      passwordEl.addEventListener('input', () => fieldPass.classList.remove('is-invalid'));
+
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        errBox.hidden = true;
+        fieldUser.classList.remove('is-invalid');
+        fieldPass.classList.remove('is-invalid');
+
+        let invalid = false;
+        if (!usernameEl.value.trim()) {
+          fieldUser.classList.add('is-invalid');
+          invalid = true;
+        }
+        if (!passwordEl.value) {
+          fieldPass.classList.add('is-invalid');
+          invalid = true;
+        }
+        if (invalid) return;
+
+        const res = KostStore.login(usernameEl.value, passwordEl.value);
+        if (!res.ok) {
+          errText.textContent = res.error;
+          errBox.hidden = false;
+          return;
+        }
+
+        KostStore.setFlash('Selamat datang di Panel Admin Kost Griya Bagoes.');
+        window.location.href = './admin-dashboard.html';
+      });
+
+      document.getElementById('one-click-demo-btn').addEventListener('click', () => {
+        KostStore.loginDemo();
+        KostStore.setFlash('Mode Demo Admin aktif. Perubahan Anda langsung terlihat di halaman publik.');
+        window.location.href = './admin-dashboard.html';
+      });
+    })();
+  </script>
+</body>
+</html>

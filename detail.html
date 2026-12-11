@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Kamar — Kost Griya Bagoes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/user.css" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content" class="container" style="padding-top: var(--space-5);">
+    <div id="detail-mount"></div>
+  </main>
+
+  <div id="mobile-cta-mount"></div>
+  <div id="site-footer"></div>
+
+  <script src="./scripts/store.js"></script>
+  <script src="./scripts/ui.js"></script>
+  <script>
+    (function () {
+      KostUI.renderUserHeader('kamar');
+      KostUI.renderUserFooter();
+
+      const params = new URLSearchParams(window.location.search);
+      const requestedNo = (params.get('no') || '13').trim();
+      const navId = requestedNo === '1' ? 'detail-1' : (requestedNo === '13' ? 'detail-13' : '');
+      KostUI.renderProtoNavigator(navId);
+
+      let activePhotoIdx = 0;
+
+      function renderDetail() {
+        const info = KostStore.KOST_INFO;
+        const room = KostStore.getPublicRoom(requestedNo);
+        const mount = document.getElementById('detail-mount');
+        const ctaMount = document.getElementById('mobile-cta-mount');
+
+        if (!room) {
+          document.title = `Kamar Tidak Ditemukan — ${info.nama}`;
+          document.body.classList.remove('has-mobile-cta');
+          ctaMount.innerHTML = '';
+          mount.innerHTML = `
+            <div style="padding: var(--space-12) 0;">
+              <div class="empty">
+                <div class="empty__icon">${KostUI.icon('alert', 'icon--lg')}</div>
+                <div class="empty__title">Kamar ${KostUI.esc(requestedNo)} Tidak Ditemukan</div>
+                <p class="empty__text">Data kamar yang Anda cari tidak tersedia atau tidak disewakan.</p>
+                <a href="./kamar.html" class="btn btn--primary">Kembali ke Daftar Kamar</a>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        document.title = `Kamar ${room.no} (Lantai ${room.lantai}) — ${info.nama}`;
+        document.body.classList.add('has-mobile-cta');
+
+        const isAvail = room.status === 'Tersedia';
+        const balkonSub = KostStore.formatBalconyShort(room.hasBalcony);
+        const balkonVal = KostStore.formatBalconyLabel(room.hasBalcony);
+        const priceFormatted = KostStore.formatRupiah(room.harga);
+        const statusWib = KostStore.formatWibTimestamp(room.statusUpdatedAt);
+
+        const waMsg = isAvail
+          ? `Halo Pengelola ${info.nama}, saya ingin menanyakan Kamar ${room.no} (Lantai ${room.lantai} - ${balkonSub}) yang berstatus Tersedia di website.`
+          : `Halo Pengelola ${info.nama}, saya melihat Kamar ${room.no} di website. Apakah ada kamar lain yang tersedia?`;
+        const waHref = KostStore.buildWhatsAppUrl(waMsg);
+        const telHref = info.teleponHref;
+
+        const photos = Array.isArray(room.foto) ? room.foto.filter(Boolean) : [];
+        if (activePhotoIdx >= photos.length) activePhotoIdx = 0;
+
+        let galleryHtml = '';
+        if (photos.length === 0) {
+          galleryHtml = `
+            <div class="gallery">
+              <div class="gallery__main gallery__main--placeholder" role="img" aria-label="Foto Kamar ${KostUI.esc(room.no)} belum tersedia">
+                <div class="room-photo-placeholder room-photo-placeholder--gallery">
+                  <span class="room-photo-placeholder__icon">${KostUI.icon('rooms', 'icon--lg')}</span>
+                  <strong class="room-photo-placeholder__title">Foto kamar belum tersedia</strong>
+                  <p class="room-photo-placeholder__sub">Foto asli Kamar ${KostUI.esc(room.no)} akan ditampilkan di sini setelah diunggah oleh pengelola kost.</p>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          galleryHtml = `
+            <div class="gallery">
+              <div class="gallery__main">
+                <img id="main-gallery-img" src="${KostUI.esc(photos[activePhotoIdx])}" alt="Foto Kamar ${KostUI.esc(room.no)} (${activePhotoIdx + 1}/${photos.length})" />
+                <span class="gallery__counter">${activePhotoIdx + 1} / ${photos.length}</span>
+              </div>
+              ${photos.length > 1 ? `
+                <div class="gallery__thumbs" role="list" aria-label="Galeri Foto Kamar">
+                  ${photos.map((src, i) => `
+                    <button type="button" class="gallery__thumb" data-photo-idx="${i}" aria-current="${i === activePhotoIdx ? 'true' : 'false'}" aria-label="Pilih foto ${i + 1}">
+                      <img src="${KostUI.esc(src)}" alt="Foto ${i + 1} Kamar ${KostUI.esc(room.no)}" />
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+
+        const otherAvail = KostStore.getPublicRooms('Tersedia')
+          .filter((r) => r.no !== room.no)
+          .slice(0, 3);
+
+        mount.innerHTML = `
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="./index.html">Beranda</a>
+            ${KostUI.icon('chevron-right')}
+            <a href="./kamar.html">Daftar Kamar</a>
+            ${KostUI.icon('chevron-right')}
+            <span aria-current="page">Kamar ${KostUI.esc(room.no)}</span>
+          </nav>
+
+          <div class="detail-layout">
+            <!-- Left Column: Gallery, Description, Facilities -->
+            <div>
+              ${galleryHtml}
+
+              <div class="detail-block">
+                <h2 class="t-h3">Deskripsi Kamar</h2>
+                <p style="margin-top: 10px; color: var(--color-text-muted); max-width: 68ch;">
+                  ${KostUI.esc(room.deskripsi || 'Tidak ada keterangan tambahan untuk kamar ini.')}
+                </p>
+              </div>
+
+              <div class="detail-block">
+                <h2 class="t-h3">Fasilitas Kamar</h2>
+                ${room.fasilitas && room.fasilitas.length > 0 ? `
+                  <ul class="facility-grid">
+                    ${room.fasilitas.map((f) => `
+                      <li class="facility-item">
+                        <span class="facility-item__icon" aria-hidden="true">${KostUI.icon('check')}</span>
+                        <span>${KostUI.esc(f)}</span>
+                      </li>
+                    `).join('')}
+                  </ul>
+                ` : `
+                  <p class="t-muted" style="margin-top: 10px;">Hubungi pengelola untuk informasi rincian fasilitas kamar ini.</p>
+                `}
+              </div>
+            </div>
+
+            <!-- Right Column: Sticky Summary Card -->
+            <aside class="panel summary-card" aria-label="Ringkasan dan Status Kamar">
+              <div class="summary-card__head">
+                <div>
+                  <h1 class="t-h1">Kamar ${KostUI.esc(room.no)}</h1>
+                  <div class="summary-card__sub">Lantai ${KostUI.esc(room.lantai)} &middot; ${KostUI.esc(balkonSub)}</div>
+                </div>
+                ${KostUI.statusBadge(room.status, 'lg')}
+              </div>
+
+              <div class="summary-card__divider"></div>
+
+              <div class="kv" aria-label="Atribut Utama Kamar">
+                <div class="kv__row">
+                  <span class="kv__key">Nomor kamar</span>
+                  <span class="kv__val tabular">${KostUI.esc(room.no)}</span>
+                </div>
+                <div class="kv__row">
+                  <span class="kv__key">Lantai</span>
+                  <span class="kv__val">Lantai ${KostUI.esc(room.lantai)}</span>
+                </div>
+                <div class="kv__row">
+                  <span class="kv__key">Balkon</span>
+                  <span class="kv__val" id="detail-balkon-val">${KostUI.esc(balkonVal)}</span>
+                </div>
+                <div class="kv__row">
+                  <span class="kv__key">Status ketersediaan</span>
+                  <span class="kv__val">${KostUI.statusBadge(room.status, 'sm')}</span>
+                </div>
+              </div>
+
+              <div class="summary-card__divider"></div>
+
+              <div>
+                <div class="summary-card__price-label">Harga Sewa</div>
+                ${priceFormatted ? `
+                  <div class="summary-card__price tabular">${KostUI.esc(priceFormatted)} <small>/ bulan</small></div>
+                ` : `
+                  <div class="t-h3" id="detail-price-na" style="margin-top: 4px;">Hubungi Pengelola</div>
+                `}
+              </div>
+
+              ${!isAvail ? `
+                <div class="alert alert--warning" style="margin-top: 16px;">
+                  ${KostUI.icon('alert')}
+                  <div>
+                    <strong>Kamar ini sedang Terisi.</strong> Anda dapat melihat kamar lain yang masih berstatus Tersedia di bawah atau menghubungi pengelola.
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="summary-card__actions">
+                ${isAvail ? `
+                  <a href="${KostUI.esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--lg btn--block">
+                    ${KostUI.icon('whatsapp')}
+                    <span>Hubungi via WhatsApp</span>
+                  </a>
+                  <a href="${KostUI.esc(telHref)}" class="btn btn--secondary btn--lg btn--block">
+                    ${KostUI.icon('phone')}
+                    <span>Telepon ${KostUI.esc(info.telepon)}</span>
+                  </a>
+                ` : `
+                  <a href="./kamar.html?status=Tersedia" class="btn btn--primary btn--lg btn--block">
+                    <span>Lihat Kamar Tersedia Lainnya</span>
+                  </a>
+                  <a href="${KostUI.esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--block">
+                    ${KostUI.icon('whatsapp')}
+                    <span>Tanya Pengelola via WhatsApp</span>
+                  </a>
+                `}
+              </div>
+
+              <div class="payment-info-panel" role="note" aria-label="Informasi Pemesanan dan Pembayaran">
+                <span class="payment-info-panel__icon" aria-hidden="true">${KostUI.icon('info', 'icon--sm')}</span>
+                <p class="payment-info-panel__content">
+                  <strong class="payment-info-panel__title">Informasi Pemesanan &amp; Pembayaran:</strong>
+                  Pemesanan dan pembayaran sewa dilakukan langsung dengan pengelola, tidak melalui website.
+                </p>
+              </div>
+
+              <p class="summary-card__note" aria-label="Catatan Ketersediaan Kamar">
+                <strong>Catatan:</strong>
+                ${statusWib ? `
+                  Status ketersediaan kamar terakhir diperbarui pada
+                  <time datetime="${KostUI.esc(room.statusUpdatedAt)}">${KostUI.esc(statusWib.date)} pukul ${KostUI.esc(statusWib.time)} WIB</time>.
+                  Informasi dapat berubah sewaktu-waktu. Untuk memastikan ketersediaan kamar, silakan hubungi pengelola.
+                ` : `
+                  Informasi ketersediaan kamar dapat berubah sewaktu-waktu. Untuk memastikan ketersediaan kamar, silakan hubungi pengelola.
+                `}
+              </p>
+            </aside>
+          </div>
+
+          <!-- Other Available Rooms Section -->
+          <section style="padding: var(--space-8) 0 var(--space-12); border-top: 1px solid var(--color-border-subtle);">
+            <div class="section__head">
+              <h2 class="t-h3">Kamar Lain yang Masih Tersedia</h2>
+              <a href="./kamar.html?status=Tersedia" class="link-arrow">
+                <span>Lihat semua kamar</span>
+                ${KostUI.icon('arrow-right', 'icon--sm')}
+              </a>
+            </div>
+            ${otherAvail.length > 0 ? `
+              <div class="room-grid">${otherAvail.map((r) => KostUI.roomCard(r)).join('')}</div>
+            ` : `
+              <p class="t-muted">Tidak ada kamar lain yang berstatus Tersedia saat ini.</p>
+            `}
+          </section>
+        `;
+
+        mount.querySelectorAll('[data-photo-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activePhotoIdx = Number(btn.getAttribute('data-photo-idx')) || 0;
+            renderDetail();
+          });
+        });
+
+        ctaMount.innerHTML = isAvail ? `
+          <div class="mobile-cta-bar">
+            <a href="${KostUI.esc(telHref)}" class="btn btn--secondary">
+              ${KostUI.icon('phone')}
+              <span>Telepon</span>
+            </a>
+            <a href="${KostUI.esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+              ${KostUI.icon('whatsapp')}
+              <span>Hubungi via WhatsApp</span>
+            </a>
+          </div>
+        ` : `
+          <div class="mobile-cta-bar">
+            <a href="${KostUI.esc(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
+              ${KostUI.icon('whatsapp')}
+              <span>Tanya</span>
+            </a>
+            <a href="./kamar.html?status=Tersedia" class="btn btn--primary">
+              <span>Lihat Kamar Tersedia</span>
+            </a>
+          </div>
+        `;
+      }
+
+      renderDetail();
+      window.addEventListener('kost:data-changed', renderDetail);
+    })();
+  </script>
+</body>
+</html>

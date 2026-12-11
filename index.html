@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kost Griya Bagoes — Monitoring Ketersediaan Kamar Kost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/user.css" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__content">
+          <span class="t-overline">KOST &middot; DEPOK, JAWA BARAT</span>
+          <h1 class="t-display hero__title" id="hero-kost-name">
+            Kost <span class="hl-teal">Griya Bagoes</span>
+          </h1>
+          <p class="t-body-lg hero__lead" id="hero-kost-desc">
+            Hunian kost empat lantai dengan 71 kamar sewa ber-AC. Cek ketersediaan kamar secara praktis sebelum menghubungi pengelola atau berkunjung ke lokasi.
+          </p>
+
+          <!-- Live Availability Callout -->
+          <div class="avail-callout" id="avail-callout" aria-live="polite">
+            <div class="avail-callout__num" id="avail-count">70</div>
+            <div>
+              <div class="avail-callout__label" id="avail-label">kamar tersedia</div>
+              <div class="avail-callout__meta" id="avail-meta">
+                dari 71 kamar &middot; 4 lantai &middot; Diperbarui 25 Nov 2026, 08.30
+              </div>
+            </div>
+          </div>
+
+          <div class="hero__actions">
+            <a href="./kamar.html" class="btn btn--primary btn--lg">
+              <span>Lihat Daftar Kamar</span>
+            </a>
+            <a href="https://wa.me/6281386992445" target="_blank" rel="noopener noreferrer" class="btn btn--gold btn--lg" id="hero-wa-btn">
+              <span>Hubungi Pengelola</span>
+            </a>
+          </div>
+        </div>
+
+        <figure class="hero__media">
+          <img src="./assets/images/kost-exterior.jpg" alt="Tampak bangunan empat lantai Kost Griya Bagoes" />
+          <figcaption class="hero__caption">Gedung 4 Lantai &middot; Kost Griya Bagoes, Depok</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Available Rooms Preview Section -->
+    <section class="section" id="kamar-tersedia">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="t-h2">Kamar yang <span class="hl-teal">Masih Tersedia</span></h2>
+            <p class="section__sub" id="preview-sub">Menampilkan 6 dari 70 kamar berstatus Tersedia</p>
+          </div>
+          <a href="./kamar.html" class="link-arrow" id="see-all-link">
+            <span>Lihat semua kamar</span>
+            <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <div id="available-rooms-mount"></div>
+      </div>
+    </section>
+
+    <!-- 4 Shared Facilities Section ("Fasilitas Bersama") -->
+    <section class="section section--facilities" id="fasilitas-bersama" aria-labelledby="fasilitas-bersama-title">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <span class="t-overline">FASILITAS PENGHUNI</span>
+            <h2 class="t-h2" id="fasilitas-bersama-title" style="margin-top: 4px;">
+              Fasilitas <span class="hl-teal">Bersama</span>
+            </h2>
+            <p class="section__sub">
+              Area bersama yang tersedia di lingkungan Kost Griya Bagoes untuk kenyamanan penghuni sehari-hari.
+            </p>
+          </div>
+        </div>
+
+        <div class="shared-facilities-grid" id="shared-facilities-mount"></div>
+      </div>
+    </section>
+
+    <!-- 2x2 Balanced Information Grid -->
+    <section class="section section--surface" id="tentang-kost">
+      <div class="container info-grid">
+        <!-- 1. Tentang Kost -->
+        <div class="info-block info-block--about">
+          <h2 class="t-h2">Tentang <span class="hl-gold">Kost Griya Bagoes</span></h2>
+          <p class="info-about__text" id="about-text"></p>
+        </div>
+
+        <!-- 2. Karakteristik Kamar per Lantai -->
+        <div class="info-block info-block--floors">
+          <h3 class="t-h3 info-block__title">Karakteristik Kamar per Lantai</h3>
+          <div class="floor-rules" id="floor-rules-mount">
+            <div class="floor-rule">
+              <div class="floor-rule__left">
+                <span class="floor-rule__icon" aria-hidden="true" id="icon-floor-1"></span>
+                <span class="floor-rule__name">Lantai 1</span>
+              </div>
+              <div class="floor-rule__right" id="rule-floor-1">Tanpa balkon &middot; AC &middot; 12 kamar</div>
+            </div>
+            <div class="floor-rule">
+              <div class="floor-rule__left">
+                <span class="floor-rule__icon" aria-hidden="true" id="icon-floor-upper"></span>
+                <span class="floor-rule__name">Lantai 2, 3, dan 4</span>
+              </div>
+              <div class="floor-rule__right" id="rule-floor-upper">AC &middot; Balkon per kamar &middot; 59 kamar</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Arti Status Kamar -->
+        <div class="info-block info-block--legend">
+          <h3 class="t-h3 info-block__title">Arti <span class="hl-teal">Status Kamar</span></h3>
+          <div class="panel legend-card">
+            <div class="legend-row">
+              <div class="legend-row__badge">
+                <span class="badge badge--available">Tersedia</span>
+              </div>
+              <p class="legend-row__desc">
+                Unit kamar masih kosong dan dapat ditawarkan kepada calon penyewa berdasarkan pencatatan terakhir pengelola.
+              </p>
+            </div>
+            <div class="legend-row">
+              <div class="legend-row__badge">
+                <span class="badge badge--occupied">Terisi</span>
+              </div>
+              <p class="legend-row__desc">
+                Unit kamar sedang ditempati penyewa atau tidak tersedia untuk disewa.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Lokasi & Kontak Pengelola -->
+        <div class="info-block info-block--contact">
+          <h3 class="t-h3 info-block__title">Lokasi &amp; <span class="hl-gold">Kontak Pengelola</span></h3>
+          <div class="panel contact-card">
+            <div class="kv">
+              <div class="kv__row">
+                <span class="kv__key">Alamat</span>
+                <span class="kv__val contact-card__addr" id="contact-addr"></span>
+              </div>
+              <div class="kv__row">
+                <span class="kv__key">WhatsApp / Telepon</span>
+                <span class="kv__val tabular">
+                  <a href="tel:+6281386992445" class="contact-card__link" id="contact-tel"></a>
+                </span>
+              </div>
+            </div>
+            <div class="contact-card__actions">
+              <a href="https://maps.app.goo.gl/Qb8BLgJMc39gMQp96" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm" id="home-maps-btn"></a>
+              <a href="https://wa.me/6281386992445" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm" id="home-contact-wa-btn"></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="./scripts/store.js"></script>
+  <script src="./scripts/ui.js"></script>
+  <script>
+    (function () {
+      KostUI.renderUserHeader('beranda');
+      KostUI.renderUserFooter();
+      KostUI.renderProtoNavigator('beranda');
+
+      const info = KostStore.KOST_INFO;
+      const waHref = KostStore.buildWhatsAppUrl(
+        `Halo Pengelola ${info.nama}, saya ingin menanyakan ketersediaan kamar.`
+      );
+
+      document.getElementById('hero-wa-btn').href = waHref;
+      document.getElementById('about-text').textContent = info.tentang;
+      document.getElementById('contact-addr').textContent = info.alamat;
+
+      const telEl = document.getElementById('contact-tel');
+      telEl.href = info.teleponHref;
+      telEl.textContent = info.telepon;
+
+      const mapsBtn = document.getElementById('home-maps-btn');
+      mapsBtn.href = info.mapsUrl;
+      mapsBtn.innerHTML = `${KostUI.icon('map-pin', 'icon--sm')}<span>Lihat Lokasi di Google Maps</span>${KostUI.icon('external', 'icon--sm')}`;
+
+      const waBtn = document.getElementById('home-contact-wa-btn');
+      waBtn.href = waHref;
+      waBtn.innerHTML = `${KostUI.icon('whatsapp', 'icon--sm')}<span>Hubungi via WhatsApp</span>`;
+
+      document.getElementById('icon-floor-1').innerHTML = KostUI.icon('layers');
+      document.getElementById('icon-floor-upper').innerHTML = KostUI.icon('balcony');
+      document.getElementById('shared-facilities-mount').innerHTML = KostUI.renderSharedFacilitiesHtml();
+
+      function renderHome() {
+        const summary = KostStore.getSummary();
+        const allRooms = KostStore.getPublicRooms();
+        const availRooms = KostStore.getPublicRooms('Tersedia');
+        const previewList = availRooms.slice(0, 6);
+
+        const l1Count = allRooms.filter((r) => r.lantai === 1).length;
+        const upperCount = allRooms.filter((r) => r.lantai >= 2).length;
+        const updatedLabel = KostStore.formatShortDateTime(summary.lastUpdated);
+
+        const callout = document.getElementById('avail-callout');
+        callout.classList.toggle('avail-callout--none', summary.tersedia === 0);
+        document.getElementById('avail-count').textContent = summary.tersedia;
+        document.getElementById('avail-label').textContent =
+          summary.tersedia > 0 ? 'kamar tersedia' : 'semua kamar terisi';
+        document.getElementById('avail-meta').innerHTML =
+          `dari ${summary.total} kamar &middot; ${summary.floorsCount} lantai &middot; Diperbarui ${KostUI.esc(updatedLabel)}`;
+
+        document.getElementById('hero-kost-desc').textContent =
+          `Hunian kost empat lantai dengan ${summary.total} kamar sewa ber-AC. Cek ketersediaan kamar secara praktis sebelum menghubungi pengelola atau berkunjung ke lokasi.`;
+        document.getElementById('about-text').textContent =
+          `Kost Griya Bagoes memiliki empat lantai hunian dengan ${summary.total} kamar sewa ber-AC serta fasilitas bersama bagi penghuni. Seluruh informasi kamar dan status ketersediaan pada website ini dikelola langsung oleh pengelola kost.`;
+
+        document.getElementById('rule-floor-1').innerHTML =
+          `Tanpa balkon &middot; AC &middot; ${l1Count} kamar`;
+        document.getElementById('rule-floor-upper').innerHTML =
+          `AC &middot; Balkon per kamar &middot; ${upperCount} kamar`;
+
+        const previewSub = document.getElementById('preview-sub');
+        const mount = document.getElementById('available-rooms-mount');
+
+        if (availRooms.length === 0) {
+          previewSub.textContent = `Saat ini seluruh ${summary.total} kamar sedang berstatus Terisi.`;
+          mount.innerHTML = `
+            <div class="empty">
+              <div class="empty__icon">${KostUI.icon('rooms', 'icon--lg')}</div>
+              <div class="empty__title">Belum Ada Kamar yang Tersedia</div>
+              <p class="empty__text">Seluruh kamar saat ini berstatus Terisi berdasarkan catatan terakhir pengelola. Anda tetap dapat melihat daftar lengkap seluruh unit kamar.</p>
+              <a href="./kamar.html" class="btn btn--secondary">Lihat Daftar Seluruh Kamar</a>
+            </div>
+          `;
+        } else {
+          previewSub.textContent = `Menampilkan ${previewList.length} dari ${availRooms.length} kamar berstatus Tersedia`;
+          mount.innerHTML = `<div class="room-grid">${previewList.map((r) => KostUI.roomCard(r)).join('')}</div>`;
+        }
+      }
+
+      renderHome();
+      window.addEventListener('kost:data-changed', renderHome);
+    })();
+  </script>
+</body>
+</html>

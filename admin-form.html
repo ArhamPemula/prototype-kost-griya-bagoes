@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tambah / Edit Kamar — Kost Griya Bagoes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <div id="admin-sidebar-mount"></div>
+
+    <div class="admin-main">
+      <div id="admin-topbar-mount"></div>
+
+      <main class="admin-content" id="main-content">
+        <div id="form-page-mount"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="./scripts/store.js"></script>
+  <script src="./scripts/ui.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const editNoParam = (params.get('no') || '').trim();
+      const isEdit = Boolean(editNoParam);
+
+      const breadcrumbTitle = isEdit ? `Edit Kamar ${KostUI.esc(editNoParam)}` : 'Tambah Kamar';
+      const ok = KostUI.renderAdminShell(
+        'kamar',
+        `<a href="./admin-dashboard.html">Admin</a>${KostUI.icon('chevron-right')}<a href="./admin-kamar.html">Kelola Kamar</a>${KostUI.icon('chevron-right')}<span aria-current="page">${breadcrumbTitle}</span>`
+      );
+      if (!ok) return;
+
+      KostUI.renderProtoNavigator(isEdit ? '' : 'admin-tambah');
+
+      const pageMount = document.getElementById('form-page-mount');
+      const existingRoom = isEdit ? KostStore.getAdminRoom(editNoParam) : null;
+
+      if (isEdit && !existingRoom) {
+        document.title = `Kamar Tidak Ditemukan — ${KostStore.KOST_INFO.nama}`;
+        pageMount.innerHTML = `
+          <div class="empty">
+            <div class="empty__icon">${KostUI.icon('alert', 'icon--lg')}</div>
+            <div class="empty__title">Kamar ${KostUI.esc(editNoParam)} Tidak Ditemukan</div>
+            <p class="empty__text">Data kamar tidak tersedia dalam penyimpanan simulasi saat ini.</p>
+            <a href="./admin-kamar.html" class="btn btn--primary">Kembali ke Kelola Kamar</a>
+          </div>
+        `;
+        return;
+      }
+
+      if (isEdit && existingRoom && !existingRoom.isRentable) {
+        document.title = `Ruang Operasional Hanya-Baca — ${KostStore.KOST_INFO.nama}`;
+        pageMount.innerHTML = `
+          <div class="empty">
+            <div class="empty__icon">${KostUI.icon('lock', 'icon--lg')}</div>
+            <div class="empty__title">No. ${KostUI.esc(existingRoom.no)} — ${KostUI.esc(existingRoom.operationalLabel || 'Ruang Server')} Bersifat Hanya-Baca</div>
+            <p class="empty__text">Ruang operasional gedung tidak termasuk kamar sewa publik dan dilindungi agar tidak dapat diubah maupun dihapus.</p>
+            <a href="./admin-kamar.html" class="btn btn--primary">Kembali ke Kelola Kamar</a>
+          </div>
+        `;
+        return;
+      }
+
+      document.title = `${isEdit ? `Edit Kamar ${existingRoom.no}` : 'Tambah Kamar Baru'} — ${KostStore.KOST_INFO.nama}`;
+
+      // Form State
+      let state = {
+        no: isEdit ? existingRoom.no : '',
+        lantai: isEdit ? existingRoom.lantai : 2,
+        hasBalcony: isEdit ? (existingRoom.lantai === 1 ? false : existingRoom.hasBalcony !== false) : true,
+        status: isEdit ? existingRoom.status : 'Tersedia',
+        harga: isEdit && existingRoom.harga ? String(existingRoom.harga) : '',
+        fasilitas: isEdit
+          ? (existingRoom.fasilitas || []).slice()
+          : KostStore.DEFAULT_ROOM_FACILITIES.slice(),
+        deskripsi: isEdit ? (existingRoom.deskripsi || '') : '',
+        foto: isEdit && Array.isArray(existingRoom.foto) ? existingRoom.foto.slice() : []
+      };
+
+      pageMount.innerHTML = `
+        <div class="admin-page-head">
+          <div>
+            <h1 class="t-h2">${isEdit ? `Edit Kamar ${KostUI.esc(existingRoom.no)}` : 'Tambah Kamar Baru'}</h1>
+            <p class="admin-page-head__sub">
+              ${isEdit
+                ? 'Perbarui atribut kamar, fasilitas, atau status ketersediaan.'
+                : 'Tambahkan unit kamar sewa baru. Enam fasilitas standar kost telah dicentang otomatis.'}
+            </p>
+          </div>
+          <a href="./admin-kamar.html" class="btn btn--secondary">
+            ${KostUI.icon('arrow-left', 'icon--sm')}
+            <span>Kembali</span>
+          </a>
+        </div>
+
+        <div class="alert alert--danger" id="room-form-error" role="alert" hidden style="margin-bottom: var(--space-5);">
+          ${KostUI.icon('alert')}
+          <span id="room-form-error-text"></span>
+        </div>
+
+        <div class="form-layout">
+          <!-- Left Column: Main Form -->
+          <form id="room-form" novalidate>
+            <!-- Section 1: Informasi Utama -->
+            <section class="panel form-section" aria-labelledby="sec-utama-title">
+              <div class="form-section__head">
+                <h2 class="t-h3" id="sec-utama-title">Informasi Utama</h2>
+                <p class="form-section__sub">Ditampilkan langsung pada daftar dan detail kamar di halaman calon penyewa.</p>
+              </div>
+
+              <div class="stack" style="--stack: 20px;">
+                <div class="form-grid-2">
+                  <div class="field" id="field-no">
+                    <label class="field__label" for="input-no">Nomor kamar <span class="req">*</span></label>
+                    <input
+                      type="text"
+                      class="input tabular"
+                      id="input-no"
+                      placeholder="Contoh: 73"
+                      maxlength="20"
+                      value="${KostUI.esc(state.no)}"
+                      required
+                    />
+                    <div class="field__help">Harus unik untuk setiap ruang (nomor 21 digunakan Ruang Server operasional).</div>
+                    <div class="field__error">
+                      ${KostUI.icon('alert')}
+                      <span id="err-no-text">Nomor kamar wajib diisi.</span>
+                    </div>
+                  </div>
+
+                  <div class="field" id="field-lantai">
+                    <label class="field__label" for="input-lantai">Lantai <span class="req">*</span></label>
+                    <select class="select" id="input-lantai" required>
+                      ${KostStore.BUILDING_FLOORS.map((fl) => `
+                        <option value="${fl}" ${state.lantai === fl ? 'selected' : ''}>Lantai ${fl}</option>
+                      `).join('')}
+                    </select>
+                    <div class="field__help">Bangunan memiliki 4 lantai hunian (Rooftop di atas Lantai 4 adalah fasilitas bersama).</div>
+                  </div>
+                </div>
+
+                <!-- Dynamic Balcony Field -->
+                <div class="field" id="field-balkon"></div>
+
+                <!-- Binary Status Picker -->
+                <div class="field">
+                  <span class="field__label" id="status-group-label">Status ketersediaan <span class="req">*</span></span>
+                  <div class="radio-cards" role="radiogroup" aria-labelledby="status-group-label">
+                    <label class="radio-card">
+                      <input type="radio" name="status" value="Tersedia" ${state.status === 'Tersedia' ? 'checked' : ''} />
+                      <div>
+                        <div class="radio-card__title">
+                          <span class="radio-card__dot radio-card__dot--available" aria-hidden="true"></span>
+                          <span>Tersedia</span>
+                        </div>
+                        <div class="radio-card__desc">Kamar kosong, dapat ditawarkan kepada calon penyewa</div>
+                      </div>
+                    </label>
+                    <label class="radio-card">
+                      <input type="radio" name="status" value="Terisi" ${state.status === 'Terisi' ? 'checked' : ''} />
+                      <div>
+                        <div class="radio-card__title">
+                          <span class="radio-card__dot radio-card__dot--occupied" aria-hidden="true"></span>
+                          <span>Terisi</span>
+                        </div>
+                        <div class="radio-card__desc">Kamar sedang ditempati penyewa aktif</div>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 2: Harga, Fasilitas & Deskripsi -->
+            <section class="panel form-section" aria-labelledby="sec-fas-title">
+              <div class="form-section__head">
+                <h2 class="t-h3" id="sec-fas-title">Harga, Fasilitas &amp; Deskripsi</h2>
+                <p class="form-section__sub">Kosongkan harga sewa apabila ingin menampilkan &ldquo;Hubungi Pengelola&rdquo;.</p>
+              </div>
+
+              <div class="stack" style="--stack: 20px;">
+                <div class="field">
+                  <label class="field__label" for="input-harga">Harga sewa per bulan <span class="opt">(opsional)</span></label>
+                  <div class="input-group">
+                    <span class="input-group__addon">Rp</span>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="input tabular"
+                      id="input-harga"
+                      placeholder="Kosongkan untuk menampilkan 'Hubungi Pengelola'"
+                      value="${KostUI.esc(state.harga)}"
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <span class="field__label">Fasilitas Kamar <span class="opt">(6 fasilitas default tercentang)</span></span>
+                  <div class="facility-checks" id="facility-checks-mount">
+                    ${KostStore.FACILITIES.map((f) => `
+                      <label class="check">
+                        <input
+                          type="checkbox"
+                          name="fasilitas"
+                          value="${KostUI.esc(f)}"
+                          ${state.fasilitas.includes(f) ? 'checked' : ''}
+                        />
+                        <span>${KostUI.esc(f)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field__label" for="input-deskripsi">Deskripsi tambahan <span class="opt">(opsional)</span></label>
+                  <textarea
+                    class="textarea"
+                    id="input-deskripsi"
+                    maxlength="500"
+                    placeholder="Contoh: Kamar menghadap halaman depan dengan sirkulasi udara baik..."
+                  >${KostUI.esc(state.deskripsi)}</textarea>
+                  <div class="counter" id="desc-counter">0 / 500</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 3: Foto Kamar (Simulasi Client-Side) -->
+            <section class="panel form-section" aria-labelledby="sec-foto-title">
+              <div class="form-section__head">
+                <h2 class="t-h3" id="sec-foto-title">Foto Kamar <span class="t-body-sm t-muted">(opsional, maks. 4 foto)</span></h2>
+                <p class="form-section__sub">Jika belum ada foto yang diunggah, website menampilkan placeholder jujur &ldquo;Foto kamar belum tersedia&rdquo;.</p>
+              </div>
+
+              <label class="photo-dropzone" for="photo-file-input">
+                ${KostUI.icon('upload', 'icon--lg')}
+                <div class="t-strong t-body-sm">Klik untuk memilih foto kamar (simulasi browser)</div>
+                <div class="t-caption t-muted">Format JPG, PNG, atau WebP &middot; Maks. 5 MB per foto</div>
+                <input type="file" id="photo-file-input" accept="image/jpeg,image/png,image/webp" multiple hidden />
+              </label>
+
+              <div class="photo-slots" id="photo-slots-mount"></div>
+            </section>
+
+            <!-- Sticky Form Actions -->
+            <div class="form-actions-bar">
+              <div id="delete-btn-mount">
+                ${isEdit ? `
+                  <button type="button" class="btn btn--danger-ghost" id="form-delete-btn">
+                    ${KostUI.icon('trash', 'icon--sm')}
+                    <span>Hapus Kamar</span>
+                  </button>
+                ` : ''}
+              </div>
+              <div class="form-actions-bar__right">
+                <a href="./admin-kamar.html" class="btn btn--secondary">Batal</a>
+                <button type="submit" class="btn btn--primary">
+                  ${KostUI.icon('check', 'icon--sm')}
+                  <span>${isEdit ? 'Simpan Perubahan' : 'Simpan Kamar Baru'}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Right Column: Live Card Preview -->
+          <aside class="preview-aside" aria-label="Pratinjau Kartu Kamar">
+            <div class="t-overline" style="margin-bottom: 8px;">PRATINJAU KARTU PUBLIK</div>
+            <div id="live-preview-mount"></div>
+            <div class="preview-aside__note">
+              Pratinjau ini memperlihatkan tampilan kartu Kamar di Katalog Publik setelah data disimpan ke <strong>localStorage</strong>.
+            </div>
+          </aside>
+        </div>
+      `;
+
+      const noInput = document.getElementById('input-no');
+      const floorSelect = document.getElementById('input-lantai');
+      const balkonField = document.getElementById('field-balkon');
+      const hargaInput = document.getElementById('input-harga');
+      const descInput = document.getElementById('input-deskripsi');
+      const descCounter = document.getElementById('desc-counter');
+      const photoInput = document.getElementById('photo-file-input');
+      const photoSlotsMount = document.getElementById('photo-slots-mount');
+      const previewMount = document.getElementById('live-preview-mount');
+
+      function renderBalconyField() {
+        if (state.lantai === 1) {
+          state.hasBalcony = false;
+          balkonField.innerHTML = `
+            <label class="field__label" for="input-balkon">
+              Balkon <span class="opt">(dikunci otomatis pada Lantai 1)</span>
+            </label>
+            <div class="input-group">
+              <input
+                type="text"
+                class="input"
+                id="input-balkon"
+                value="Tidak ada (aturan tetap Lantai 1)"
+                readonly
+                tabindex="-1"
+              />
+              <span class="input-group__suffix" aria-hidden="true">
+                ${KostUI.icon('lock', 'icon--sm')}
+                <span>Terkunci</span>
+              </span>
+            </div>
+            <div class="field__help">Aturan tetap: seluruh kamar di Lantai 1 tidak memiliki balkon.</div>
+          `;
+        } else {
+          balkonField.innerHTML = `
+            <label class="field__label" for="input-balkon">
+              Balkon <span class="opt">(ditentukan per kamar)</span>
+            </label>
+            <select class="select" id="input-balkon">
+              <option value="true" ${state.hasBalcony ? 'selected' : ''}>Ada</option>
+              <option value="false" ${!state.hasBalcony ? 'selected' : ''}>Tidak ada</option>
+            </select>
+            <div class="field__help">Default Lantai ${state.lantai} adalah &ldquo;Ada&rdquo;. Anda tetap dapat mengubahnya menjadi &ldquo;Tidak ada&rdquo; bila diperlukan.</div>
+          `;
+          document.getElementById('input-balkon').addEventListener('change', (e) => {
+            state.hasBalcony = e.target.value === 'true';
+            renderPreview();
+          });
+        }
+      }
+
+      function renderPhotos() {
+        if (!state.foto.length) {
+          photoSlotsMount.innerHTML = '';
+          return;
+        }
+        photoSlotsMount.innerHTML = state.foto.map((src, idx) => `
+          <div class="photo-slot">
+            <img src="${KostUI.esc(src)}" alt="Foto ${idx + 1}" />
+            ${idx === 0 ? '<span class="photo-slot__badge">Utama</span>' : ''}
+            <button type="button" class="photo-slot__remove" data-remove-photo="${idx}" aria-label="Hapus foto ${idx + 1}">
+              ${KostUI.icon('close', 'icon--sm')}
+            </button>
+          </div>
+        `).join('');
+
+        photoSlotsMount.querySelectorAll('[data-remove-photo]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-remove-photo'));
+            state.foto.splice(idx, 1);
+            renderPhotos();
+            renderPreview();
+          });
+        });
+      }
+
+      function updateDescCounter() {
+        descCounter.textContent = `${descInput.value.length} / 500`;
+      }
+
+      function renderPreview() {
+        const cleanHarga = state.harga ? Number(String(state.harga).replace(/[^\d]/g, '')) : null;
+        previewMount.innerHTML = KostUI.roomCard(
+          {
+            no: state.no.trim() || '—',
+            lantai: state.lantai,
+            hasBalcony: state.lantai === 1 ? false : state.hasBalcony,
+            status: state.status,
+            harga: cleanHarga && cleanHarga > 0 ? cleanHarga : null,
+            foto: state.foto
+          },
+          { static: true }
+        );
+      }
+
+      // Wire events
+      noInput.addEventListener('input', () => {
+        state.no = noInput.value;
+        document.getElementById('field-no').classList.remove('is-invalid');
+        document.getElementById('room-form-error').hidden = true;
+        renderPreview();
+      });
+
+      floorSelect.addEventListener('change', () => {
+        const nextFloor = Number(floorSelect.value) || 1;
+        state.lantai = nextFloor;
+        state.hasBalcony = nextFloor === 1 ? false : true;
+        renderBalconyField();
+        renderPreview();
+      });
+
+      document.querySelectorAll('input[name="status"]').forEach((r) => {
+        r.addEventListener('change', () => {
+          if (r.checked) {
+            state.status = r.value;
+            renderPreview();
+          }
+        });
+      });
+
+      hargaInput.addEventListener('input', () => {
+        state.harga = hargaInput.value;
+        renderPreview();
+      });
+
+      document.querySelectorAll('input[name="fasilitas"]').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          state.fasilitas = Array.from(document.querySelectorAll('input[name="fasilitas"]:checked')).map((c) => c.value);
+        });
+      });
+
+      descInput.addEventListener('input', () => {
+        state.deskripsi = descInput.value;
+        updateDescCounter();
+      });
+
+      photoInput.addEventListener('change', () => {
+        const files = Array.from(photoInput.files || []);
+        if (!files.length) return;
+        const remaining = 4 - state.foto.length;
+        if (remaining <= 0) {
+          KostUI.showToast('Maksimal 4 foto per kamar.', 'info');
+          photoInput.value = '';
+          return;
+        }
+        files.slice(0, remaining).forEach((file) => {
+          if (file.size > 5 * 1024 * 1024) {
+            KostUI.showToast(`Ukuran ${file.name} melebihi batas 5 MB.`, 'info');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string' && state.foto.length < 4) {
+              state.foto.push(reader.result);
+              renderPhotos();
+              renderPreview();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        photoInput.value = '';
+      });
+
+      const delBtn = document.getElementById('form-delete-btn');
+      if (delBtn && isEdit) {
+        delBtn.addEventListener('click', () => {
+          KostUI.openDeleteModal(existingRoom.no, () => {
+            KostStore.setFlash(`Data Kamar ${existingRoom.no} berhasil dihapus.`);
+            window.location.href = './admin-kamar.html';
+          });
+        });
+      }
+
+      document.getElementById('room-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('room-form-error');
+        const errText = document.getElementById('room-form-error-text');
+        const fieldNo = document.getElementById('field-no');
+        const errNoText = document.getElementById('err-no-text');
+
+        errBox.hidden = true;
+        fieldNo.classList.remove('is-invalid');
+
+        const payload = {
+          no: state.no,
+          lantai: state.lantai,
+          hasBalcony: state.lantai === 1 ? false : state.hasBalcony,
+          status: state.status,
+          harga: state.harga,
+          fasilitas: state.fasilitas,
+          deskripsi: state.deskripsi,
+          foto: state.foto
+        };
+
+        const res = isEdit
+          ? KostStore.updateRoom(existingRoom.no, payload)
+          : KostStore.addRoom(payload);
+
+        if (!res.ok) {
+          if (res.field === 'no') {
+            errNoText.textContent = res.error;
+            fieldNo.classList.add('is-invalid');
+            noInput.focus();
+          } else {
+            errText.textContent = res.error;
+            errBox.hidden = false;
+          }
+          return;
+        }
+
+        KostStore.setFlash(
+          isEdit
+            ? `Perubahan Kamar ${res.room.no} berhasil disimpan.`
+            : `Kamar ${res.room.no} (Lantai ${res.room.lantai}) berhasil ditambahkan.`
+        );
+        window.location.href = './admin-kamar.html';
+      });
+
+      // Initial render
+      renderBalconyField();
+      renderPhotos();
+      updateDescCounter();
+      renderPreview();
+    })();
+  </script>
+</body>
+</html>

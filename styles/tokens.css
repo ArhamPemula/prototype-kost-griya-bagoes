@@ -1,0 +1,131 @@
+/* ==========================================================================
+   Kost Griya Bagoes — Design Tokens v2 (Sage & Forest Residential Theme)
+   Visual Identity:
+   - Primary Forest Green (#345B50) & Deep Forest (#29483F)
+   - Secondary Sage (#A7B7A3) & Muted Olive (#899B79)
+   - Soft Off-White Main Background (#F6F7F4), Secondary (#ECEFE8) & Pure White Surface (#FFFFFF)
+   - Room Status: Tersedia (#E3F3EA / #185B37) & Terisi (#ECEEEB / #464E4A)
+   ========================================================================== */
+:root {
+  /* ---- Primary Colors (Forest & Sage) ---- */
+  --color-primary: #345B50;
+  --color-primary-hover: #29483F;
+  --color-primary-active: #213B33;
+  --color-primary-50: #ECEFE8;
+  --color-primary-100: #A7B7A3;
+
+  --color-secondary: #29483F;
+  --color-secondary-600: #345B50;
+  --color-secondary-300: #C8D3C5;
+
+  --color-sage: #A7B7A3;
+  --color-olive: #899B79;
+  --color-beige: #E8E1D5;
+  --color-sand: #C8B99F;
+
+  --color-accent: #899B79;
+  --color-accent-hover: #758766;
+  --color-accent-50: #ECEFE8;
+  --color-accent-100: #DDE3DA;
+  --color-accent-700: #345B50;
+
+  /* ---- Neutral Colors ---- */
+  --color-bg: #F6F7F4;
+  --color-bg-secondary: #ECEFE8;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F6F7F4;
+  --color-surface-tint: #ECEFE8;
+
+  --color-text: #26332D;
+  --color-text-muted: #6C766E;
+  --color-text-subtle: #909A91;
+  --color-text-inverse: #F6F7F4;
+  --color-border: #DDE3DA;
+  --color-border-subtle: #E6EBE3;
+
+  /* ---- Room Availability Colors (v2 Specification) ---- */
+  --status-available: #185B37;
+  --status-available-text: #185B37;
+  --status-available-bg: #E3F3EA;
+  --status-available-border: #B9DFC8;
+
+  --status-occupied: #464E4A;
+  --status-occupied-text: #464E4A;
+  --status-occupied-bg: #ECEEEB;
+  --status-occupied-border: #D2D7D3;
+
+  /* ---- Feedback / Destructive ---- */
+  --color-danger: #A34D45;
+  --color-danger-hover: #8B3E37;
+  --color-danger-bg: #F5E8E5;
+  --color-danger-border: #E5C9C3;
+  --color-success: #185B37;
+  --color-focus: #345B50;
+
+  /* ---- Typography (Poppins) ---- */
+  --font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --fs-display: 2.75rem;   --lh-display: 3.35rem;
+  --fs-h1: 2.125rem;       --lh-h1: 2.625rem;
+  --fs-h2: 1.625rem;       --lh-h2: 2.125rem;
+  --fs-h3: 1.25rem;        --lh-h3: 1.75rem;
+  --fs-h4: 1rem;           --lh-h4: 1.5rem;
+  --fs-body-lg: 1.0625rem; --lh-body-lg: 1.75rem;
+  --fs-body: 0.9375rem;    --lh-body: 1.5rem;
+  --fs-body-sm: 0.8125rem; --lh-body-sm: 1.25rem;
+  --fs-caption: 0.75rem;   --lh-caption: 1.05rem;
+  --ls-overline: 0.08em;
+
+  /* ---- Spacing (4-pt scale) ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px; --space-20: 80px; --space-24: 96px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Subtle Natural Elevation ---- */
+  --shadow-xs: 0 1px 2px rgba(38, 51, 45, 0.04);
+  --shadow-sm: 0 2px 6px rgba(38, 51, 45, 0.05);
+  --shadow-md: 0 6px 16px -4px rgba(38, 51, 45, 0.07);
+  --shadow-lg: 0 14px 32px -8px rgba(38, 51, 45, 0.12);
+  --ring-focus: 0 0 0 3px rgba(52, 91, 80, 0.24);
+
+  /* ---- Layout ---- */
+  --container: 1200px;
+  --gutter: 24px;
+  --page-margin: 16px;
+  --header-h: 72px;
+  --sidebar-w: 240px;
+  --rail-w: 76px;
+  --topbar-h: 64px;
+  --touch: 44px;
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  /* ---- Z-index ---- */
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+}
+
+@media (min-width: 640px) { :root { --page-margin: 20px; } }
+@media (min-width: 768px) { :root { --page-margin: 32px; } }
+@media (min-width: 1280px) { :root { --page-margin: 40px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}

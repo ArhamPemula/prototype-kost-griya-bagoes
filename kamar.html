@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar Kamar — Kost Griya Bagoes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/base.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/user.css" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="./index.html">Beranda</a>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          <span aria-current="page">Daftar Kamar</span>
+        </nav>
+        <h1 class="t-h1 page-hero__title">Daftar <span class="hl-teal">Kamar Kost</span></h1>
+        <p class="page-hero__sub" id="page-subtitle">71 kamar di 4 lantai &middot; Status diperbarui 25 Nov 2026, 08.30</p>
+      </div>
+    </section>
+
+    <!-- Sticky Status & Floor Filter Bar -->
+    <div class="filter-bar">
+      <div class="container filter-bar__inner">
+        <div class="filter-bar__left">
+          <span class="filter-bar__label" id="filter-group-label">Tampilkan:</span>
+          <div class="segmented" role="group" aria-labelledby="filter-group-label" id="status-filter-mount">
+            <button type="button" class="segmented__btn" data-filter="Semua" aria-pressed="true">
+              <span>Semua</span>
+              <span class="segmented__count" id="count-all">71</span>
+            </button>
+            <button type="button" class="segmented__btn" data-filter="Tersedia" aria-pressed="false">
+              <span>Tersedia</span>
+              <span class="segmented__count" id="count-avail">70</span>
+            </button>
+            <button type="button" class="segmented__btn" data-filter="Terisi" aria-pressed="false">
+              <span>Terisi</span>
+              <span class="segmented__count" id="count-occ">1</span>
+            </button>
+          </div>
+
+          <select class="select filter-bar__floor-select" id="public-floor-filter" aria-label="Filter Lantai Kamar">
+            <option value="Semua">Semua Lantai (1–4)</option>
+            <option value="1">Lantai 1</option>
+            <option value="2">Lantai 2</option>
+            <option value="3">Lantai 3</option>
+            <option value="4">Lantai 4</option>
+          </select>
+        </div>
+
+        <div class="filter-bar__legend" aria-label="Keterangan Status">
+          <span class="badge badge--available badge--sm">Tersedia</span>
+          <span class="badge badge--occupied badge--sm">Terisi</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="container">
+        <div id="rooms-floors-mount" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="./scripts/store.js"></script>
+  <script src="./scripts/ui.js"></script>
+  <script>
+    (function () {
+      KostUI.renderUserHeader('kamar');
+      KostUI.renderUserFooter();
+      KostUI.renderProtoNavigator('kamar');
+
+      const params = new URLSearchParams(window.location.search);
+      const qStatus = params.get('status');
+      const qFloor = params.get('lantai');
+
+      let currentStatus = (qStatus === 'Tersedia' || qStatus === 'Terisi') ? qStatus : 'Semua';
+      let currentFloor = (qFloor && ['1', '2', '3', '4'].includes(qFloor)) ? Number(qFloor) : 'Semua';
+
+      const floorSelect = document.getElementById('public-floor-filter');
+      const filterBtns = document.querySelectorAll('#status-filter-mount [data-filter]');
+
+      if (currentFloor !== 'Semua') {
+        floorSelect.value = String(currentFloor);
+      }
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentStatus = btn.getAttribute('data-filter');
+          renderCatalog();
+        });
+      });
+
+      floorSelect.addEventListener('change', () => {
+        currentFloor = floorSelect.value === 'Semua' ? 'Semua' : Number(floorSelect.value);
+        renderCatalog();
+      });
+
+      function resolveFloorBalconyBadge(floor, floorRooms) {
+        if (floor === 1) return { label: 'Tanpa balkon', icon: 'layers' };
+        const allTrue = floorRooms.length > 0 && floorRooms.every((r) => r.hasBalcony === true);
+        const allFalse = floorRooms.length > 0 && floorRooms.every((r) => r.hasBalcony === false);
+        if (allTrue) return { label: 'Dengan balkon', icon: 'balcony' };
+        if (allFalse) return { label: 'Tanpa balkon', icon: 'layers' };
+        return { label: 'Balkon per kamar', icon: 'layers' };
+      }
+
+      function renderCatalog() {
+        const summary = KostStore.getSummary();
+        const allPublicRooms = KostStore.getPublicRooms();
+        const filteredRooms = KostStore.getPublicRooms(currentStatus, currentFloor);
+        const updatedLabel = KostStore.formatShortDateTime(summary.lastUpdated);
+
+        document.getElementById('page-subtitle').innerHTML =
+          `${summary.total} kamar di ${summary.floorsCount} lantai &middot; Status diperbarui ${KostUI.esc(updatedLabel)}`;
+
+        document.getElementById('count-all').textContent = summary.total;
+        document.getElementById('count-avail').textContent = summary.tersedia;
+        document.getElementById('count-occ').textContent = summary.terisi;
+
+        filterBtns.forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === currentStatus));
+        });
+        floorSelect.value = currentFloor === 'Semua' ? 'Semua' : String(currentFloor);
+
+        const mount = document.getElementById('rooms-floors-mount');
+
+        if (filteredRooms.length === 0) {
+          const floorLabel = currentFloor !== 'Semua' ? ` di Lantai ${currentFloor}` : '';
+          mount.innerHTML = `
+            <div class="empty">
+              <div class="empty__icon">${KostUI.icon('rooms', 'icon--lg')}</div>
+              <div class="empty__title">Belum Ada Kamar yang Sesuai Filter</div>
+              <p class="empty__text">Tidak ditemukan kamar dengan kombinasi status &ldquo;${KostUI.esc(currentStatus)}&rdquo;${KostUI.esc(floorLabel)} saat ini.</p>
+              <button type="button" class="btn btn--secondary" id="reset-filter-btn">Tampilkan semua kamar</button>
+            </div>
+          `;
+          document.getElementById('reset-filter-btn').addEventListener('click', () => {
+            currentStatus = 'Semua';
+            currentFloor = 'Semua';
+            renderCatalog();
+          });
+          return;
+        }
+
+        const distinctFloors = [...new Set(filteredRooms.map((r) => r.lantai))].sort((a, b) => a - b);
+
+        mount.innerHTML = distinctFloors.map((fl) => {
+          const floorAll = allPublicRooms.filter((r) => r.lantai === fl);
+          const floorAvail = floorAll.filter((r) => r.status === 'Tersedia').length;
+          const floorFiltered = filteredRooms.filter((r) => r.lantai === fl);
+          const badge = resolveFloorBalconyBadge(fl, floorAll);
+
+          return `
+            <div class="floor-section" data-floor-section="${fl}">
+              <div class="floor-section__head">
+                <div class="floor-section__title-wrap">
+                  <h2 class="t-h2">Lantai ${fl}</h2>
+                  <span class="tag">
+                    ${KostUI.icon(badge.icon)}
+                    <span>${KostUI.esc(badge.label)}</span>
+                  </span>
+                </div>
+                <div class="floor-section__count">
+                  ${floorAvail} dari ${floorAll.length} kamar tersedia
+                </div>
+              </div>
+              <div class="room-grid">
+                ${floorFiltered.map((r) => KostUI.roomCard(r)).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderCatalog();
+      window.addEventListener('kost:data-changed', renderCatalog);
+    })();
+  </script>
+</body>
+</html>
